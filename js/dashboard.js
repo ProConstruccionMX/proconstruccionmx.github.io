@@ -2633,29 +2633,13 @@ function renderizarCarrito() {
     let subtotal = 0;
     
     carrito.forEach(item => {
-              // ⭐ ETAPA 4: Línea de envío — se renderiza su propia fila y suma UNA sola vez al subtotal
-        // ⭐ ETAPA 5: NO se muestra el proveedor al cliente (dato interno de la empresa)
-        if (item.esEnvio) {
-            subtotal += item.importe;
-            
-            html += `
-                <tr style="background:#fef9e7;">
-                    <td>
-                        <strong>${escapeHtml(item.nombre)}</strong>
-                    </td>
-                    <td>${formatoMexicano(item.precio)}</td>
-                    <td style="text-align:center;">1</td>
-                    <td>0%</td>
-                    <td>${formatoMexicano(item.importe)}</td>
-                    <td>
-                        <span style="color:var(--text-gray); font-size:0.75rem;" title="El envío no se puede eliminar manualmente">
-                            <i class="fas fa-lock"></i>
-                        </span>
-                    </td>
-                </tr>
-            `;
-            return;
-        }
+            // ⭐ PETICIÓN C: El envío NO se muestra en el carrito (se muestra en el modal de confirmación)
+if (item.esEnvio) {
+    // Guardar el monto del envío en una variable global para usarlo después
+    window.envioCalculado = item.importe;
+    // NO sumar al subtotal visible ni renderizar fila
+    return;
+}
         
         // ⭐ Producto normal
                // ⭐ ETAPA 9: El item ya viene con precio calculado y descuentoMonto
@@ -7611,4 +7595,87 @@ function obtenerPorcentajeMargenPorGiroFrontend(producto, giroCliente) {
     }
     
     return 0;
+}
+// ============================================
+// ⭐ PETICIÓN C: MODAL DE DESGLOSE DE PAGO
+// ============================================
+
+function abrirModalDesglose() {
+    // Calcular subtotal de productos (sin envío)
+    const itemsReales = carrito.filter(i => !i.esEnvio);
+    if (itemsReales.length === 0) {
+        mostrarNotificacion('⚠️ El carrito está vacío');
+        return;
+    }
+
+    // Calcular subtotal de productos
+    let subtotalProductos = 0;
+    itemsReales.forEach(item => {
+        subtotalProductos += item.importe;
+    });
+
+    // Obtener el envío calculado (si existe)
+    const envio = window.envioCalculado || 0;
+    const subtotalConEnvio = subtotalProductos + envio;
+    const iva = subtotalConEnvio * 0.16;
+    const total = subtotalConEnvio + iva;
+
+    // Llenar el desglose
+    const contenedor = document.getElementById('desgloseContenido');
+    let html = `
+        <p style="display:flex; justify-content:space-between; margin:0.3rem 0;">
+            <span>Subtotal productos:</span>
+            <strong>${formatoMexicano(subtotalProductos)}</strong>
+        </p>
+    `;
+    if (envio > 0) {
+        html += `
+            <p style="display:flex; justify-content:space-between; margin:0.3rem 0;">
+                <span>Envío:</span>
+                <strong>${formatoMexicano(envio)}</strong>
+            </p>
+        `;
+    }
+    html += `
+        <p style="display:flex; justify-content:space-between; margin:0.3rem 0;">
+            <span>Subtotal con envío:</span>
+            <strong>${formatoMexicano(subtotalConEnvio)}</strong>
+        </p>
+        <p style="display:flex; justify-content:space-between; margin:0.3rem 0;">
+            <span>IVA (16%):</span>
+            <strong>${formatoMexicano(iva)}</strong>
+        </p>
+        <p style="display:flex; justify-content:space-between; margin:0.5rem 0 0 0; font-size:1.2rem; font-weight:800; color:var(--primary-dark); border-top:2px solid #e2e8f0; padding-top:0.5rem;">
+            <span>Total:</span>
+            <strong>${formatoMexicano(total)}</strong>
+        </p>
+    `;
+    contenedor.innerHTML = html;
+
+    // Aviso de envío gratis (si aplica)
+    const avisoDiv = document.getElementById('avisoEnvioGratis');
+    const textoAviso = document.getElementById('textoAvisoEnvio');
+    if (envio > 0) {
+        // Buscar si hay algún proveedor con monto de envío gratis
+        const categoriaEjemplo = itemsReales[0]?.categoria || 'esta categoría';
+        // Aquí podrías personalizar el mensaje según la categoría real
+        textoAviso.textContent = `En la categoría "${categoriaEjemplo}" puedes obtener envío gratis si agregas el monto indicado por el proveedor.`;
+        avisoDiv.style.display = 'block';
+    } else {
+        avisoDiv.style.display = 'none';
+    }
+
+    // Abrir el modal
+    document.getElementById('modalDesglosePago').classList.add('active');
+}
+
+function cerrarModalDesglose() {
+    document.getElementById('modalDesglosePago').classList.remove('active');
+}
+
+function continuarDesdeDesglose() {
+    // Cerrar este modal y continuar con el flujo normal
+    cerrarModalDesglose();
+    // Abrir el modal de dirección (flujo normal)
+    abrirModalDireccion();
 }
