@@ -139,15 +139,6 @@ async function recuperarContrasena(email) {
 async function handleLogin(event) {
     event.preventDefault();
         
-    // ⭐ Validar Turnstile
-    if (!turnstileTokenLogin) {
-        const errorDiv = document.getElementById('errorMessage');
-        if (errorDiv) {
-            errorDiv.querySelector('#errorText').textContent = 'Por favor, completa la verificación de seguridad.';
-            errorDiv.classList.add('show');
-        }
-        return false;
-    }
     
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
