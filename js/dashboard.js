@@ -85,7 +85,7 @@ const HOJA_EST_CLIENTES = 'Clientes';
 const HOJA_PRECIOS_ESPECIALES = 'Hoja 1';
 
 const EMAIL_VENTAS = 'ventas@proconstruccionmx.com';
-const DIAS_CREDITO_FIJO = 20;
+const DIAS_CREDITO_FIJO = 28;
 const SUCURSAL_WEB = 'Web';
 const PESO_MINIMO_TONELADA = 1000;
 
@@ -1446,7 +1446,8 @@ function actualizarSelectorDirecciones() {
     direccionesCliente.forEach((dir, index) => {
         const option = document.createElement('option');
         option.value = index;
-        option.textContent = dir.nombre || `Dirección ${index + 1} (Fila ${dir.fila})`;
+        // ⭐ Solo mostrar el nombre de la dirección (sin calle, colonia, etc.)
+        option.textContent = dir.nombre || `Dirección ${index + 1}`;
         select.appendChild(option);
     });
     select.value = '';
@@ -3912,7 +3913,7 @@ function generarPDFComprobante(datos) {
 
                      let infoCreditoHTML = '';
         if (datos.tipoPago === 'Crédito' || datos.tipoPago === 'Crédito Parcial') {
-            const diasCredito = datos.diasCredito || 20;
+            const diasCredito = datos.diasCredito || 28;
             const anticipo = datos.anticipo || 0;
             const saldoPendiente = datos.saldoPendiente || datos.total;
             
@@ -5599,7 +5600,7 @@ function cargarCreditosPendientesConValidacion() {
         
         if (!fechaPago || isNaN(fechaPago.getTime())) {
             const fechaVenta = venta.fechaObj || parseFechaGoogleSheets(venta.fecha);
-            const diasCredito = venta.diasCredito || 20;
+            const diasCredito = venta.diasCredito || 28;
             if (fechaVenta) {
                 fechaPago = new Date(fechaVenta);
                 fechaPago.setDate(fechaPago.getDate() + diasCredito);
@@ -5676,7 +5677,7 @@ function cargarCreditosPendientesConValidacion() {
         
         if (!fechaPago || isNaN(fechaPago.getTime())) {
             const fechaVenta = venta.fechaObj || parseFechaGoogleSheets(venta.fecha);
-            const diasCredito = venta.diasCredito || 20;
+            const diasCredito = venta.diasCredito || 28;
             if (fechaVenta) {
                 fechaPago = new Date(fechaVenta);
                 fechaPago.setDate(fechaPago.getDate() + diasCredito);
@@ -6507,7 +6508,7 @@ function inicializarPasoDireccion() {
         const colonia = dir.colonia || '';
         const alcaldia = dir.alcaldia || '';
         const estado = dir.estado || '';
-        option.textContent = `${nombre} - ${calle}, ${colonia}, ${alcaldia}, ${estado}`;
+        option.textContent = dir.nombre || `Dirección ${index + 1}`;
         select.appendChild(option);
     });
     
