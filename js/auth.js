@@ -47,34 +47,45 @@ function onTurnstileExpiredRecuperar() {
 // ============================================
 async function autenticarUsuario(email, password) {
     try {
-        const response = await fetch(`${AUTH_WORKER_URL}/login`, {
+                const response = await fetch(`${AUTH_WORKER_URL}/login`, {
             method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            headers: {
+                'Content-Type': 'text/plain;charset=utf-8',
+            },
             body: JSON.stringify({
                 email: email.trim(),
-                password: password
+                password: password,
+                turnstileToken: turnstileTokenLogin || ''
             })
         });
 
         const result = await response.json();
 
         if (!result.success) {
-            return { success: false, message: '❌ ' + (result.message || 'Credenciales incorrectas') };
+            return {
+                success: false,
+                message: '❌ ' + (result.message || 'Credenciales incorrectas')
+            };
         }
 
-        // Guardar los datos esenciales de sesión
-        sessionStorage.setItem('userLoggedIn', 'true');
         if (result.cliente && result.cliente.codigo) {
+            codigoClienteGlobal = result.cliente.codigo;
             sessionStorage.setItem('codigoCliente', result.cliente.codigo);
         }
-        if (result.token) {
-            sessionStorage.setItem('sessionToken', result.token);
-        }
 
-        return { success: true, message: '✅ Inicio de sesión exitoso' };
+        return {
+            success: true,
+            message: '✅ Inicio de sesión exitoso',
+            email: result.cliente ? result.cliente.correo : email,
+            codigo: result.cliente ? result.cliente.codigo : null,
+            token: result.token || null
+        };
     } catch (error) {
         console.error('❌ Error en login:', error);
-        return { success: false, message: '❌ Error de conexión.' };
+        return {
+            success: false,
+            message: '❌ Error al conectar con el servidor. Intenta de nuevo.'
+        };
     }
 }
 
@@ -130,6 +141,15 @@ async function recuperarContrasena(email) {
 async function handleLogin(event) {
     event.preventDefault();
         
+    // ⭐ Validar Turnstile
+    if (!turnstileTokenLogin) {
+        const errorDiv = document.getElementById('errorMessage');
+        if (errorDiv) {
+            errorDiv.querySelector('#errorText').textContent = 'Por favor, completa la verificación de seguridad.';
+            errorDiv.classList.add('show');
+        }
+        return false;
+    }
     
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -301,28 +321,26 @@ async function cerrarSesion() {
 // ============================================
 // VERIFICAR SESIÓN ACTIVA
 // ============================================
-// ============================================
-// VERIFICAR SESIÓN ACTIVA (Modo Permisivo)
-// ============================================
 function verificarSesion() {
     const isLoggedIn = sessionStorage.getItem('userLoggedIn') === 'true';
-    const codigo = sessionStorage.getItem('codigoCliente');
     const currentPage = window.location.pathname.split('/').pop();
     const protectedPages = ['dashboard.html'];
     const authPages = ['login.html', 'recuperar.html'];
     
-    // Si estás en una página protegida y NO hay bandera ni código, manda al login
-    if (protectedPages.includes(currentPage) && (!isLoggedIn || !codigo)) {
-        console.warn('⚠️ Sesión no encontrada o incompleta. Redirigiendo al login...');
+    if (protectedPages.includes(currentPage) && !isLoggedIn) {
         window.location.href = 'login.html';
         return false;
     }
     
-    // Si ya estás logueado y tratas de entrar al login, mándate al dashboard
-    if (authPages.includes(currentPage) && isLoggedIn && codigo) {
+    if (authPages.includes(currentPage) && isLoggedIn) {
         window.location.href = 'dashboard.html';
         return false;
     }
     
     return true;
+}
+
+// Ejecutar verificación al cargar la página
+if (typeof window !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', verificarSesion);
 }
