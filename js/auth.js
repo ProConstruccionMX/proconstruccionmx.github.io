@@ -319,26 +319,28 @@ async function cerrarSesion() {
 // ============================================
 // VERIFICAR SESIÓN ACTIVA
 // ============================================
+// ============================================
+// VERIFICAR SESIÓN ACTIVA (Modo Permisivo)
+// ============================================
 function verificarSesion() {
     const isLoggedIn = sessionStorage.getItem('userLoggedIn') === 'true';
+    const codigo = sessionStorage.getItem('codigoCliente');
     const currentPage = window.location.pathname.split('/').pop();
     const protectedPages = ['dashboard.html'];
     const authPages = ['login.html', 'recuperar.html'];
     
-    if (protectedPages.includes(currentPage) && !isLoggedIn) {
+    // Si estás en una página protegida y NO hay bandera ni código, manda al login
+    if (protectedPages.includes(currentPage) && (!isLoggedIn || !codigo)) {
+        console.warn('⚠️ Sesión no encontrada o incompleta. Redirigiendo al login...');
         window.location.href = 'login.html';
         return false;
     }
     
-    if (authPages.includes(currentPage) && isLoggedIn) {
+    // Si ya estás logueado y tratas de entrar al login, mándate al dashboard
+    if (authPages.includes(currentPage) && isLoggedIn && codigo) {
         window.location.href = 'dashboard.html';
         return false;
     }
     
     return true;
-}
-
-// Ejecutar verificación al cargar la página
-if (typeof window !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', verificarSesion);
 }
