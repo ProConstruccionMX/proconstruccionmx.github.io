@@ -47,7 +47,7 @@ function onTurnstileExpiredRecuperar() {
 // ============================================
 async function autenticarUsuario(email, password) {
     try {
-                const response = await fetch(`${AUTH_WORKER_URL}/login`, {
+        const response = await fetch(`${AUTH_WORKER_URL}/login`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8',
@@ -73,12 +73,15 @@ async function autenticarUsuario(email, password) {
             sessionStorage.setItem('codigoCliente', result.cliente.codigo);
         }
 
+        // ⭐ SOLUCIÓN DEFINITIVA DE MIGRACIÓN: Capturar el token de cualquier nivel
+        const tokenFinal = result.token || (result.cliente && result.cliente.token);
+
         return {
             success: true,
             message: '✅ Inicio de sesión exitoso',
             email: result.cliente ? result.cliente.correo : email,
             codigo: result.cliente ? result.cliente.codigo : null,
-            token: result.token || null
+            token: tokenFinal
         };
     } catch (error) {
         console.error('❌ Error en login:', error);
