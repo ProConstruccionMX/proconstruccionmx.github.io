@@ -49,9 +49,7 @@ async function autenticarUsuario(email, password) {
     try {
         const response = await fetch(`${AUTH_WORKER_URL}/login`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'text/plain;charset=utf-8',
-            },
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
                 email: email.trim(),
                 password: password,
@@ -62,19 +60,19 @@ async function autenticarUsuario(email, password) {
         const result = await response.json();
 
         if (!result.success) {
-            return {
-                success: false,
-                message: '❌ ' + (result.message || 'Credenciales incorrectas')
-            };
+            return { success: false, message: '❌ ' + (result.message || 'Credenciales incorrectas') };
         }
 
         if (result.cliente && result.cliente.codigo) {
-            codigoClienteGlobal = result.cliente.codigo;
             sessionStorage.setItem('codigoCliente', result.cliente.codigo);
         }
 
-        // ⭐ SOLUCIÓN DEFINITIVA DE MIGRACIÓN: Capturar el token de cualquier nivel
+        // ⭐ Capturar el token de cualquier nivel de la respuesta
         const tokenFinal = result.token || (result.cliente && result.cliente.token);
+        if (tokenFinal) {
+            sessionStorage.setItem('sessionToken', tokenFinal);
+            sessionStorage.setItem('userToken', tokenFinal);
+        }
 
         return {
             success: true,
@@ -85,10 +83,7 @@ async function autenticarUsuario(email, password) {
         };
     } catch (error) {
         console.error('❌ Error en login:', error);
-        return {
-            success: false,
-            message: '❌ Error al conectar con el servidor. Intenta de nuevo.'
-        };
+        return { success: false, message: '❌ Error al conectar con el servidor. Intenta de nuevo.' };
     }
 }
 
