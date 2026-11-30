@@ -52,8 +52,7 @@ async function autenticarUsuario(email, password) {
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
                 email: email.trim(),
-                password: password,
-                turnstileToken: turnstileTokenLogin || ''
+                password: password
             })
         });
 
@@ -63,27 +62,19 @@ async function autenticarUsuario(email, password) {
             return { success: false, message: '❌ ' + (result.message || 'Credenciales incorrectas') };
         }
 
+        // Guardar los datos esenciales de sesión
+        sessionStorage.setItem('userLoggedIn', 'true');
         if (result.cliente && result.cliente.codigo) {
             sessionStorage.setItem('codigoCliente', result.cliente.codigo);
         }
-
-        // ⭐ Capturar el token de cualquier nivel de la respuesta
-        const tokenFinal = result.token || (result.cliente && result.cliente.token);
-        if (tokenFinal) {
-            sessionStorage.setItem('sessionToken', tokenFinal);
-            sessionStorage.setItem('userToken', tokenFinal);
+        if (result.token) {
+            sessionStorage.setItem('sessionToken', result.token);
         }
 
-        return {
-            success: true,
-            message: '✅ Inicio de sesión exitoso',
-            email: result.cliente ? result.cliente.correo : email,
-            codigo: result.cliente ? result.cliente.codigo : null,
-            token: tokenFinal
-        };
+        return { success: true, message: '✅ Inicio de sesión exitoso' };
     } catch (error) {
         console.error('❌ Error en login:', error);
-        return { success: false, message: '❌ Error al conectar con el servidor. Intenta de nuevo.' };
+        return { success: false, message: '❌ Error de conexión.' };
     }
 }
 
