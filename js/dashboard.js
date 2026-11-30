@@ -1302,14 +1302,11 @@ async function cargarCondicionesProveedor() {
 // ============================================
 async function cargarCategorias() {
     try {
-        console.log('📥 Cargando categorías...');
-        
         const url = `${WORKER_URL}/leer?tipo=categorias`;
         const response = await fetchAutenticado(url);
         const data = await response.json();
         
         if (!data.success) {
-            console.error('❌ No se pudieron cargar las categorías:', data.error);
             categoriasGlobales = [];
             return;
         }
@@ -1325,17 +1322,7 @@ async function cargarCategorias() {
             ultimoNivel: String(c.ultimoNivel || '').trim()
         }));
         
-        console.log(`📦 Categorías cargadas: ${categoriasGlobales.length}`);
-        
-            if (data.duplicados && data.duplicados.length > 0) {
-            console.warn('⚠️ Últimos niveles duplicados (ignorados):', data.duplicados);
-        }
-        
-        // ⭐ ETAPA 10C: Revalidar categorías huérfanas ahora que las categorías están cargadas
-        validarCategoriasHuerfanas();
-        
     } catch (error) {
-        console.error('❌ Error al cargar categorías:', error);
         categoriasGlobales = [];
     }
 }
@@ -7601,7 +7588,6 @@ function obtenerPorcentajeMargenPorGiroFrontend(producto, giroCliente) {
 // ============================================
 
 function abrirModalDesglose() {
-    // Calcular subtotal de productos (sin envío)
     const itemsReales = carrito.filter(i => !i.esEnvio);
     if (itemsReales.length === 0) {
         mostrarNotificacion('⚠️ El carrito está vacío');
@@ -7615,7 +7601,8 @@ function abrirModalDesglose() {
     });
 
     // Obtener el envío calculado (si existe)
-    const envio = window.envioCalculado || 0;
+    const lineaEnvio = carrito.find(i => i.esEnvio);
+    const envio = lineaEnvio ? lineaEnvio.importe : 0;
     const subtotalConEnvio = subtotalProductos + envio;
     const iva = subtotalConEnvio * 0.16;
     const total = subtotalConEnvio + iva;
@@ -7652,14 +7639,52 @@ function abrirModalDesglose() {
     `;
     contenedor.innerHTML = html;
 
-    // Aviso de envío gratis (si aplica)
+    // ⭐ Aviso de envío gratis (con categoría MADRE real y monto)
     const avisoDiv = document.getElementById('avisoEnvioGratis');
     const textoAviso = document.getElementById('textoAvisoEnvio');
     if (envio > 0) {
-        // Buscar si hay algún proveedor con monto de envío gratis
-        const categoriaEjemplo = itemsReales[0]?.categoria || 'esta categoría';
-        // Aquí podrías personalizar el mensaje según la categoría real
-        textoAviso.textContent = `En la categoría "${categoriaEjemplo}" puedes obtener envío gratis si agregas el monto indicado por el proveedor.`;
+        // 1. Obtener la categoría (columna Y) del primer producto del carrito
+        const primerItem = itemsReales[0];
+        const producto = productosGlobales.find(p => p.clave === primerItem.clave);
+        const categoriaProducto = producto ? producto.categoria : '';
+
+        // 2. Buscar en categoriasGlobales la fila donde coincida en nivel2-nivel7
+        // y obtener el nivel1 (categoría madre, columna A)
+        let categoriaMadre = categoriaProducto; // fallback
+        if (categoriaProducto && Array.isArray(categoriasGlobales) && categoriasGlobales.length > 0) {
+            const filaCat = categoriasGlobales.find(c => {
+                return (c.nivel2 === categoriaProducto) ||
+                       (c.nivel3 === categoriaProducto) ||
+                       (c.nivel4 === categoriaProducto) ||
+                       (c.nivel5 === categoriaProducto) ||
+                       (c.nivel6 === categoriaProducto) ||
+                       (c.nivel7 === categoriaProducto) ||
+                       (c.ultimoNivel === categoriaProducto);
+            });
+            if (filaCat && filaCat.nivel1) {
+                categoriaMadre = filaCat.nivel1;
+            }
+        }
+
+        // 3. Buscar monto para envío gratis del proveedor
+        let montoGratis = 0;
+        let montoFaltante = 0;
+        const provEnvio = primerItem.proveedorElegido || '';
+        const condicionProv = condicionesProveedorGlobales.find(c => 
+            String(c.proveedor).trim() === String(provEnvio).trim()
+        );
+        
+        if (condicionProv && condicionProv.montoEnvioGratis) {
+            montoGratis = condicionProv.montoEnvioGratis;
+            montoFaltante = Math.max(0, montoGratis - subtotalProductos);
+        }
+
+        // 4. Construir el mensaje
+        if (montoFaltante > 0) {
+            textoAviso.textContent = `En la categoría "${categoriaMadre}" puedes obtener envío gratis si agregas ${formatoMexicano(montoFaltante)} más en productos.`;
+        } else {
+            textoAviso.textContent = `En la categoría "${categoriaMadre}" aplica un costo de envío de ${formatoMexicano(envio)}.`;
+        }
         avisoDiv.style.display = 'block';
     } else {
         avisoDiv.style.display = 'none';
