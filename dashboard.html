@@ -1202,7 +1202,7 @@
                 </div>
                 <div class="cart-actions">
                     <button class="btn-vaciar" onclick="vaciarCarrito()"><i class="fas fa-trash"></i> Vaciar</button>
-                    <button class="btn-comprar" id="btnComprar" onclick="abrirModalDireccion()"><i class="fas fa-check"></i> Realizar Compra</button>
+                    <button class="btn-comprar" id="btnComprar" onclick="abrirModalDesglose()"><i class="fas fa-check"></i> Realizar Compra</button>
                 </div>
             </div>
         </div>
@@ -1336,7 +1336,30 @@
         </div>
     </div>
 
-    
+    <!-- ===== MODAL DE DESGLOSE DE PAGO (PETICIÓN C) ===== -->
+<div class="modal-overlay" id="modalDesglosePago">
+    <div class="modal">
+        <h2>🧾 Resumen de tu compra</h2>
+        <p class="subtitle">Revisa el desglose antes de continuar</p>
+
+        <div id="desgloseContenido" style="background:var(--gray-light); padding:1.5rem; border-radius:12px; margin-bottom:1.5rem;">
+            <!-- Se llena dinámicamente -->
+        </div>
+
+        <div id="avisoEnvioGratis" style="display:none; background:#fef3c7; padding:1rem; border-radius:12px; margin-bottom:1.5rem; border:1px solid #fde68a;">
+            <p style="margin:0; font-size:0.9rem; color:#92400e;">
+                <i class="fas fa-info-circle"></i> <span id="textoAvisoEnvio"></span>
+            </p>
+        </div>
+
+        <button class="btn-enviar" onclick="continuarDesdeDesglose()">
+            <i class="fas fa-arrow-right"></i> Continuar
+        </button>
+        <button class="btn-cerrar-modal" onclick="cerrarModalDesglose()">
+            <i class="fas fa-times"></i> Cancelar
+        </button>
+    </div>
+</div>
         <!-- ===== MODAL DE DIRECCIÓN (dos modos: inicial = captura, pago = solo lectura) ===== -->
     <div class="modal-overlay" id="modalDireccion">
         <div class="modal">
