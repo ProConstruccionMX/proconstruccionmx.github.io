@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://i.imgur.com https://images.unsplash.com; connect-src 'self' https://proconstruccionmx-proxy.proconstruccionmx.workers.dev https://challenges.cloudflare.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://i.imgur.com https://images.unsplash.com; connect-src 'self' https://proconstruccionmx-proxy.proconstruccionmx.workers.dev https://challenges.cloudflare.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
 
 /dashboard.html
   Cache-Control: no-cache, no-store, must-revalidate
@@ -13,11 +13,3 @@
 
 /js/auth.js
   Cache-Control: no-cache, no-store, must-revalidate
-```[cite: 91]
-
-### ¿Qué se ajustó en esta versión?
-* Se incluyó de forma completa la **Content-Security-Policy** junto con las demás cabeceras de seguridad globales (`X-Frame-Options`, `X-Content-Type-Options`, etc.)[cite: 91].
-* Se mantienen autorizadas las llamadas hacia tu Worker (`[https://proconstruccionmx-proxy.proconstruccionmx.workers.dev](https://proconstruccionmx-proxy.proconstruccionmx.workers.dev)`) dentro de la directiva `connect-src`[cite: 91].
-* Se conservan las reglas de caché estricta para evitar que las páginas protegidas (`dashboard.html` y scripts de sesión) guarden información sensible en el navegador[cite: 91].
-
-<FollowUp label="¿Quieres que revisemos cómo aplicar este archivo y verificar que el Local Storage guarde el token correctamente?" query="Ya actualicé el archivo _headers.txt. ¿Cómo puedo verificar ahora que el inicio de sesión guarda el token en el Local Storage?"/>
