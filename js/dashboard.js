@@ -7558,6 +7558,7 @@ function obtenerPrecioCompraPorProveedorFrontend(producto, proveedorElegido) {
 
 // ============================================
 // ⭐ ETAPA 9: Obtener el % de margen según el giro (frontend)
+// ⭐ FIX: Detecta si el valor viene como fracción (0.0125) o como número (1.25)
 // ============================================
 function obtenerPorcentajeMargenPorGiroFrontend(producto, giroCliente) {
     if (!producto) return 0;
@@ -7565,23 +7566,29 @@ function obtenerPorcentajeMargenPorGiroFrontend(producto, giroCliente) {
     const giro = String(giroCliente || '').trim();
     if (!giro) return 0;
     
+    let valor = 0;
+    
     if (giro === 'Público en general' || giro === 'Público') {
-        return producto.descuentoPublico || 0;
-    }
-    if (giro === 'Trabajador') {
-        return producto.descuentoTrabajador || 0;
-    }
-    if (giro === 'Arquitecto' || giro === 'Inmobiliaria') {
-        return producto.descuentoArquitecto || 0;
-    }
-    if (giro === 'Constructora') {
-        return producto.descuentoConstructora || 0;
-    }
-    if (giro === 'Distribuidor') {
-        return producto.descuentoDistribuidor || 0;
+        valor = producto.descuentoPublico || 0;
+    } else if (giro === 'Trabajador') {
+        valor = producto.descuentoTrabajador || 0;
+    } else if (giro === 'Arquitecto' || giro === 'Inmobiliaria') {
+        valor = producto.descuentoArquitecto || 0;
+    } else if (giro === 'Constructora') {
+        valor = producto.descuentoConstructora || 0;
+    } else if (giro === 'Distribuidor') {
+        valor = producto.descuentoDistribuidor || 0;
+    } else {
+        return 0;
     }
     
-    return 0;
+    // ⭐ FIX: Si el valor es menor a 1, asumimos que viene en formato fracción (0.0125 → 1.25)
+    // Si es mayor o igual a 1, asumimos que ya es el porcentaje directo (1.25 → 1.25)
+    const num = parseFloat(valor) || 0;
+    if (num > 0 && num < 1) {
+        return num * 100;  // Convertir fracción a porcentaje
+    }
+    return num;
 }
 // ============================================
 // ⭐ PETICIÓN C: MODAL DE DESGLOSE DE PAGO
