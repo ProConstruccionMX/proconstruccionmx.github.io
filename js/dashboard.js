@@ -7017,8 +7017,11 @@ function carritoTieneLineaEnvio(carritoActual) {
 // Sincroniza la línea de envío en el carrito (la agrega, actualiza o elimina según corresponda)
 // Devuelve el carrito modificado (no muta el original).
 function sincronizarLineaEnvio(carritoActual) {
+    // ⭐ Unificar proveedores para estucos y adhesivos antes de evaluar
+    let carritoUnificado = unificarProveedoresEstucosAdhesivos(carritoActual);
+
     // 1. Quitar línea de envío existente (se recalcula desde cero)
-    const carritoSinEnvio = carritoActual.filter(item => !item.esEnvio);
+    const carritoSinEnvio = carritoUnificado.filter(item => !item.esEnvio);
     
     // 2. Calcular envío consolidado
     const envio = calcularEnvioConsolidado(carritoSinEnvio);
@@ -7074,14 +7077,17 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
     
     if (!Array.isArray(carritoActual) || carritoActual.length === 0) return resultado;
     
+    // ⭐ Unificar proveedores primero para que sumen los kilos bajo el mismo proveedor común
+    let carritoUnificado = unificarProveedoresEstucosAdhesivos(carritoActual);
+
     // Filtrar solo productos Estuco/Adhesivo con peso (ignorar línea de envío)
-    const itemsEstucoPeso = carritoActual.filter(item => {
+    const itemsEstucoPeso = carritoUnificado.filter(item => {
         if (item.esEnvio) return false;
         if (item.pesoCondicion !== 'SI' || !item.peso || item.peso <= 0) return false;
         const producto = productosGlobales.find(p => p.clave === item.clave);
         if (!producto) return false;
-        const catNorm = normalizarLocalidad(producto.categoria || '');
-        return (catNorm === 'estucos' || catNorm === 'adhesivos');
+        const catNorm = String(producto.categoria || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return (catNorm.includes('estucos') || catNorm.includes('estuco') || catNorm.includes('adhesivos') || catNorm.includes('adhesivo'));
     });
     
     if (itemsEstucoPeso.length === 0) return resultado; // No aplica
@@ -7090,7 +7096,7 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
     const gruposMap = new Map();
     itemsEstucoPeso.forEach(item => {
         const prov = item.proveedorElegido || '(sin proveedor)';
-        if (!gruposMap.has(prov)) gruposMap.set(prov, []);
+        if (!gruposMap.has(prov)) gruposMap.get(prov, []);
         gruposMap.get(prov).push(item);
     });
     
@@ -7113,24 +7119,20 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
     resultado.cumple = algunGrupoCumple;
     
     if (algunGrupoCumple) {
-        // Al menos un grupo llegó a 1000 kg. OK.
         return resultado;
     }
     
     // Ningún grupo cumple: construir mensaje
-        if (grupos.length === 1) {
+    if (grupos.length === 1) {
         const g = grupos[0];
         const faltante = PESO_MINIMO_TONELADA - g.pesoTotal;
-        // ⭐ ETAPA 5: mensaje genérico, sin mencionar el proveedor
         resultado.mensaje = `⚠️ Peso insuficiente. Tienes ${g.pesoTotal.toFixed(2)} kg, faltan ${faltante.toFixed(2)} kg para la tonelada (${PESO_MINIMO_TONELADA} kg).`;
         
-        // Buscar productos sugeridos del mismo proveedor disponibles en la localidad
         const sugeridos = productosGlobales.filter(p => {
-            if (!productoTieneProveedorElegible(p)) return false;
-            const catNorm = normalizarLocalidad(p.categoria || '');
-            if (catNorm !== 'estucos' && catNorm !== 'adhesivos') return false;
+            if (typeof productoTieneProveedorElegible === 'function' && !productoTieneProveedorElegible(p)) return false;
+            const catNorm = String(p.categoria || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (!catNorm.includes('estuco') && !catNorm.includes('adhesivo')) return false;
             if (p.pesoCondicion !== 'SI' || !p.peso || p.peso <= 0) return false;
-            // ¿El producto tiene ese proveedor?
             const provs = [p.proveedorVertiz, p.proveedorCoacalco, p.proveedor3].filter(Boolean).map(x => String(x).trim());
             return provs.includes(g.proveedor);
         }).slice(0, 3);
@@ -7141,8 +7143,6 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
             });
         }
     } else {
-        // 2+ grupos, ninguno cumple
-        // ⭐ ETAPA 5: mensaje genérico, sin mencionar los proveedores
         const totalPeso = grupos.reduce((s, g) => s + g.pesoTotal, 0);
         resultado.mensaje = `⚠️ La tonelada combinada debe ser con un solo proveedor. Tienes ${totalPeso.toFixed(2)} kg en total, pero ningún proveedor alcanza la tonelada por sí solo.`;
     }
@@ -7710,4 +7710,58 @@ function continuarDesdeDesglose() {
     cerrarModalDesglose();
     // Abrir el modal de dirección (flujo normal)
     abrirModalDireccion();
+}
+// =========================================================================
+// ⭐ UNIFICAR PROVEEDOR COMÚN PARA ESTUCOS Y ADHESIVOS (FRONTEND)
+// =========================================================================
+function unificarProveedoresEstucosAdhesivos(carritoItems) {
+    const itemsEstucos = carritoItems.filter(i => {
+        if (i.esEnvio) return false;
+        // Nota: Asegúrate de que 'productosGlobales' sea tu lista de productos cargada en la página
+        const p = productosGlobales.find(prod => prod.clave === i.clave);
+        if (!p) return false;
+        const cat = String(p.categoria || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return cat.includes('estuco') || cat.includes('adhesivo');
+    });
+    
+    if (itemsEstucos.length === 0) return carritoItems;
+    
+    let proveedoresComunes = null;
+    itemsEstucos.forEach(it => {
+        const prod = productosGlobales.find(p => p.clave === it.clave);
+        if (!prod) return;
+        // Asume que tienes una función en el frontend que obtiene los candidatos del producto
+        const candidatos = obtenerProveedoresElegiblesProducto ? obtenerProveedoresElegiblesProducto(prod) : [prod.proveedorVertiz, prod.proveedorCoacalco].filter(Boolean);
+        
+        if (proveedoresComunes === null) {
+            proveedoresComunes = new Set(candidatos);
+        } else {
+            const interseccion = new Set();
+            candidatos.forEach(c => {
+                if (proveedoresComunes.has(c)) interseccion.add(c);
+            });
+            proveedoresComunes = interseccion;
+        }
+    });
+    
+    if (proveedoresComunes && proveedoresComunes.size > 0) {
+        const proveedorComun = Array.from(proveedoresComunes)[0];
+        
+        carritoItems.forEach(it => {
+            if (it.esEnvio) return;
+            const prod = productosGlobales.find(p => p.clave === it.clave);
+            if (prod) {
+                const cat = String(prod.categoria || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (cat.includes('estuco') || cat.includes('adhesivo')) {
+                    it.proveedorElegido = proveedorComun;
+                    
+                    const precioFinal = obtenerPrecioFinal ? obtenerPrecioFinal(prod, proveedorComun) : { precio: prod.precio };
+                    it.precio = precioFinal.precio;
+                    it.importe = precioFinal.precio * it.cantidad;
+                }
+            }
+        });
+    }
+    
+    return carritoItems;
 }
