@@ -7077,7 +7077,7 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
     
     if (!Array.isArray(carritoActual) || carritoActual.length === 0) return resultado;
     
-    // ⭐ Unificar proveedores primero para que sumen los kilos bajo el mismo proveedor común
+    // Unificar proveedores primero para que sumen los kilos bajo el mismo proveedor común
     let carritoUnificado = unificarProveedoresEstucosAdhesivos(carritoActual);
 
     // Filtrar solo productos Estuco/Adhesivo con peso (ignorar línea de envío)
@@ -7096,7 +7096,7 @@ function verificarPesoMinimoPorProveedor(carritoActual) {
     const gruposMap = new Map();
     itemsEstucoPeso.forEach(item => {
         const prov = item.proveedorElegido || '(sin proveedor)';
-        if (!gruposMap.has(prov)) gruposMap.get(prov, []);
+        if (!gruposMap.has(prov)) gruposMap.set(prov, []); // <-- CORREGIDO (.set)
         gruposMap.get(prov).push(item);
     });
     
