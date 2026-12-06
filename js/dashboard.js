@@ -1628,11 +1628,10 @@ function buscarProductos() {
         return;
     }
     
-        // ⭐ ETAPA 2: Filtrar productos por proveedor elegible
+    // ⭐ ETAPA 2: Filtrar productos por proveedor elegible
     let resultados = productosGlobales.filter(p => productoTieneProveedorElegible(p));
     
     // ⭐ ETAPA 6 (fix): Excluir productos incompatibles con Estucos/Adhesivos del carrito
-    // (los que no pueden convivir con el grupo actual se ocultan de la lista)
     resultados = resultados.filter(p => productoEsCompatibleConCarrito(p));
     
     // Filtrar por categoría activa + query
@@ -1683,9 +1682,9 @@ function buscarProductos() {
         return;
     }
     
-        let html = `<div class="product-grid">`;
+    let html = `<div class="product-grid">`;
     resultados.forEach(producto => {
-            // ⭐ ETAPA 9: Usar la nueva lógica para la tarjeta
+        // ⭐ ETAPA 9: Usar la nueva lógica para la tarjeta
         const cantidadParaDescuento = (producto.requiereMinPiezas && producto.minPiezas > 0)
             ? producto.minPiezas
             : 1;
@@ -1775,6 +1774,8 @@ function buscarProductos() {
     html += `</div>`;
     resultsDiv.innerHTML = html;
 }
+
+
 function limpiarBusqueda() {
     document.getElementById('searchInput').value = '';
     // ⭐ ETAPA 6 (fix): Resetear filtro de marca según la categoría activa
