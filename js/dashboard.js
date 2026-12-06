@@ -1175,6 +1175,7 @@ async function cargarProductos() {
                 permitido: permitido,
                 categoria: categoria,
                 imagen: imagen || '',
+                fichaTecnica: fichaTecnica, // ⭐ NUEVO: URL de la ficha técnica (columna W)           
                 proveedorVertiz: proveedorVertiz,
                 proveedorCoacalco: proveedorCoacalco,
                 marca: marca,               // ⭐ NUEVO (Etapa 1)
@@ -1739,6 +1740,16 @@ function buscarProductos() {
             `;
         }
         
+        // ⭐ Botón de Ficha Técnica (solo si el producto tiene enlace en la columna W)
+        let botonFichaHtml = '';
+        if (producto.fichaTecnica) {
+            botonFichaHtml = `
+                <a href="${escapeHtml(producto.fichaTecnica)}" target="_blank" class="btn-ficha" style="flex: 1; background: #e2e8f0; color: var(--primary-dark); border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; font-size: 0.85rem; transition: all 0.3s;">
+                    <i class="fas fa-file-pdf" style="color: #dc2626;"></i> Ficha
+                </a>
+            `;
+        }
+        
         html += `
             <div class="product-card">
                 ${imagenHtml}
@@ -1751,16 +1762,19 @@ function buscarProductos() {
                     ${hayDescuento ? `<span class="precio-tachado">${formatoMexicano(precioBaseConIva)}</span>` : ''}
                 </p>
                 <small class="precio-iva">IVA incluido</small>
-                <button class="btn-agregar" onclick="agregarAlCarrito('${escapeHtml(producto.clave)}')">
-                    <i class="fas fa-plus"></i> Agregar
-                </button>
+                
+                <div style="display: flex; gap: 0.5rem; margin-top: 0.8rem;">
+                    <button class="btn-agregar" style="flex: 1;" onclick="agregarAlCarrito('${escapeHtml(producto.clave)}')">
+                        <i class="fas fa-plus"></i> Agregar
+                    </button>
+                    ${botonFichaHtml}
+                </div>
             </div>
         `;
     });
     html += `</div>`;
     resultsDiv.innerHTML = html;
 }
-
 function limpiarBusqueda() {
     document.getElementById('searchInput').value = '';
     // ⭐ ETAPA 6 (fix): Resetear filtro de marca según la categoría activa
