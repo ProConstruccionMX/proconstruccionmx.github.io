@@ -1133,10 +1133,11 @@ async function cargarProductos() {
             const minPiezasCondicion = String(values[19] || '').trim().toUpperCase();
             const minPiezas = parseFloat(values[20]) || 0;
             
-            // ⭐ NUEVO: columnas Y (categoría) y Z (imagen)
+            // ⭐ Columnas Y (categoría), Z (imagen) y W (ficha técnica)
             const imagen = String(values[25] || '').trim();
+            const fichaTecnica = String(values[22] || '').trim(); // ⭐ ¡ESTA ERA LA LÍNEA QUE FALTABA!
             
-                                  // ⭐ NUEVO: columnas I (Vertiz) y X (Coacalco)
+            // ⭐ Columnas I (Vertiz) y X (Coacalco)
             const proveedorVertiz = String(values[8] || '').trim();
             const proveedorCoacalco = String(values[23] || '').trim();
             
@@ -1144,27 +1145,24 @@ async function cargarProductos() {
             const marca = String(values[27] || '').trim();
             const proveedor3 = String(values[28] || '').trim();
             
-                       // ⭐ ETAPA 7: columnas AD (precio compra proveedor 2) y AE (precio compra proveedor 3)
+            // ⭐ ETAPA 7: columnas AD (precio compra proveedor 2) y AE (precio compra proveedor 3)
             const precioCompraProveedor2 = parseFloat(values[29]) || 0;
             const precioCompraProveedor3 = parseFloat(values[30]) || 0;
             
-            // ⭐ ETAPA 9: columnas J, K, L, M, N (descuentos por giro)
-            
             const requiereMinPiezas = minPiezasCondicion === 'SI';
             
-                       productosGlobales.push({
+            productosGlobales.push({
                 clave: clave,
                 nombre: nombre,
                 descripcion: descripcion,
                 precio: precio,
                 na: na,
                 precioCompra: precioCompra,
-                // ⭐ ETAPA 9: descuentos por giro (columnas J-N)
-                descuentoPublico: descuentoPublico,               // J
-                descuentoTrabajador: descuentoTrabajador,         // K
-                descuentoArquitecto: descuentoArquitecto,         // L
-                descuentoConstructora: descuentoConstructora,     // M
-                descuentoDistribuidor: descuentoDistribuidor,     // N
+                descuentoPublico: descuentoPublico,
+                descuentoTrabajador: descuentoTrabajador,
+                descuentoArquitecto: descuentoArquitecto,
+                descuentoConstructora: descuentoConstructora,
+                descuentoDistribuidor: descuentoDistribuidor,
                 pxv: pxv,
                 descuentoVolumenP: descuentoVolumenP,
                 descuentoVolumenQ: descuentoVolumenQ,
@@ -1175,24 +1173,22 @@ async function cargarProductos() {
                 permitido: permitido,
                 categoria: categoria,
                 imagen: imagen || '',
-                fichaTecnica: fichaTecnica, // ⭐ NUEVO: URL de la ficha técnica (columna W)           
+                fichaTecnica: fichaTecnica, // ⭐ INCLUIDO EN EL OBJETO
                 proveedorVertiz: proveedorVertiz,
                 proveedorCoacalco: proveedorCoacalco,
-                marca: marca,               // ⭐ NUEVO (Etapa 1)
-                proveedor3: proveedor3,     // ⭐ NUEVO (Etapa 1)
-                precioCompraProveedor2: precioCompraProveedor2,   // ⭐ Etapa 7
-                precioCompraProveedor3: precioCompraProveedor3,   // ⭐ Etapa 7
+                marca: marca,
+                proveedor3: proveedor3,
+                precioCompraProveedor2: precioCompraProveedor2,
+                precioCompraProveedor3: precioCompraProveedor3,
                 fila: i + 1
             });
         }
         
-              console.log(`📦 Productos cargados: ${productosGlobales.length}`);
+        console.log(`📦 Productos cargados: ${productosGlobales.length}`);
         console.log(`⏭️ Filas saltadas (inactivas/encabezados): ${filasSaltadas}`);
         console.log(`⚠️ Productos activos sin categoría (excluidos): ${sinCategoria}`);
         console.log(`📂 Categorías detectadas:`, [...new Set(productosGlobales.map(p => p.categoria))]);
         
-        // ⭐ ETAPA 10C: Validar categorías huérfanas (en Y pero no en hoja Categorias)
-        // (se ejecuta después de que cargarCategorias() ya corrió en el DOMContentLoaded)
         validarCategoriasHuerfanas();
         
     } catch (error) {
